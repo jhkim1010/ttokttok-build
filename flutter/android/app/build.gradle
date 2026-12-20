@@ -99,7 +99,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId "com.carriez.flutter_hbb"
+        applicationId "com.ventago.ttokttok"  // TtokTtok: RustDesk 와 충돌하지 않는 전용 식별자
         minSdkVersion 22
         targetSdkVersion 36
         versionCode flutterVersionCode.toInteger()
