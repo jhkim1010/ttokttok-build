@@ -1,0 +1,18 @@
+# Fork 저장소의 .github/workflows/custom-build.yml 로 넣으십시오.
+# Actions 탭 → "Custom server build" → Run workflow 로 실행합니다.
+# 필요한 Secrets: RENDEZVOUS_SERVER (서버 주소), RS_PUB_KEY (공개키)
+name: Custom server build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write   # 결과물을 Release에 올리기 위해 필요
+
+jobs:
+  build:
+    uses: ./.github/workflows/flutter-build.yml
+    secrets: inherit
+    with:
+      upload-artifact: true
+      upload-tag: "custom"
