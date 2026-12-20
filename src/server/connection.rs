@@ -3008,6 +3008,14 @@ impl Connection<'_> {
     }
 
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    /// TtokTtok: 신뢰 모드 로그인이 통과한 뒤에 미뤄 둔 연결 관리자(CM)를 띄운다.
+    fn ttok_start_cm_ipc_now(&mut self, _lr: &LoginRequest) {
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
+        if !should_use_terminal_os_login_scope(self.terminal, &_lr.os_login.username) {
+            self.try_start_cm_ipc();
+        }
+    }
+
     fn try_start_cm_ipc(&mut self) {
         if let Some(p) = self.start_cm_ipc_para.take() {
             tokio::spawn(async move {
@@ -3160,8 +3168,15 @@ impl Connection<'_> {
                 return false;
             }
 
+            // TtokTtok: 똑똑이 꺼져 있으면(신뢰 모드로 암호를 기다리는 중) 연결 관리자(CM)를
+            // 아직 띄우지 않는다. 등록된 연결이 없는 CM 은 6초 뒤 스스로 닫히고, Windows 에서는
+            // 그 순간 대기 중인 연결까지 끊겨 암호를 입력하기도 전에 재연결이 반복됐다.
+            // 암호가 맞아 로그인될 때 CM 을 띄운다.
+            let ttok_defer_cm = !ttok_knock_active();
             #[cfg(not(any(target_os = "android", target_os = "ios")))]
-            if !should_use_terminal_os_login_scope(self.terminal, &lr.os_login.username) {
+            if !ttok_defer_cm
+                && !should_use_terminal_os_login_scope(self.terminal, &lr.os_login.username)
+            {
                 self.try_start_cm_ipc();
             }
 
@@ -3226,6 +3241,9 @@ impl Connection<'_> {
                 }
                 return true;
             } else if self.is_recent_session(false) {
+                if ttok_defer_cm {
+                    self.ttok_start_cm_ipc_now(&lr);
+                }
                 if !self.send_logon_response_and_keep_alive().await {
                     return false;
                 }
@@ -3249,9 +3267,14 @@ impl Connection<'_> {
                     self.check_update_temporary_password(false);
                     self.send_login_error(crate::client::LOGIN_MSG_PASSWORD_WRONG)
                         .await;
-                    self.try_start_cm(lr.my_id, lr.my_name, false);
+                    if !ttok_defer_cm {
+                        self.try_start_cm(lr.my_id, lr.my_name, false);
+                    }
                 } else {
                     self.update_failure_with_scope(failure, true, 0, FailureScope::Default);
+                    if ttok_defer_cm {
+                        self.ttok_start_cm_ipc_now(&lr);
+                    }
                     if !self.begin_trusted_device().await {
                         return false;
                     }
