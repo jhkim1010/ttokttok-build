@@ -3009,9 +3009,9 @@ impl Connection<'_> {
 
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     /// TtokTtok: 신뢰 모드 로그인이 통과한 뒤에 미뤄 둔 연결 관리자(CM)를 띄운다.
-    fn ttok_start_cm_ipc_now(&mut self, _lr: &LoginRequest) {
+    fn ttok_start_cm_ipc_now(&mut self, _os_login_username: &str) {
         #[cfg(not(any(target_os = "android", target_os = "ios")))]
-        if !should_use_terminal_os_login_scope(self.terminal, &_lr.os_login.username) {
+        if !should_use_terminal_os_login_scope(self.terminal, _os_login_username) {
             self.try_start_cm_ipc();
         }
     }
@@ -3242,7 +3242,7 @@ impl Connection<'_> {
                 return true;
             } else if self.is_recent_session(false) {
                 if ttok_defer_cm {
-                    self.ttok_start_cm_ipc_now(&lr);
+                    self.ttok_start_cm_ipc_now(&lr.os_login.username);
                 }
                 if !self.send_logon_response_and_keep_alive().await {
                     return false;
@@ -3273,7 +3273,7 @@ impl Connection<'_> {
                 } else {
                     self.update_failure_with_scope(failure, true, 0, FailureScope::Default);
                     if ttok_defer_cm {
-                        self.ttok_start_cm_ipc_now(&lr);
+                        self.ttok_start_cm_ipc_now(&lr.os_login.username);
                     }
                     if !self.begin_trusted_device().await {
                         return false;
