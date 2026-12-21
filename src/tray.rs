@@ -220,7 +220,8 @@ fn make_tray() -> hbb_common::ResultType<()> {
         if let Ok(event) = menu_channel.try_recv() {
             if event.id == knock_i.id() {
                 let (left, _) = ttok_doors_state();
-                let until = ttok_now() + left + 600;
+                // 한 번에 최대 60분까지만 (서버도 더 먼 시각은 받지 않는다)
+                let until = ttok_now() + (left + 600).min(3600);
                 crate::ipc::set_option("ttok-asleep", "");
                 crate::ipc::set_option("knock-until", &until.to_string());
                 ttok_last_poll = std::time::Instant::now() - std::time::Duration::from_secs(5);

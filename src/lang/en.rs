@@ -323,5 +323,9 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("knock_turn_on_10", "Knock mode for 10 min"),
         ("ttok_autostart", "Start automatically when the computer starts (if off, nobody can come in until TtokTtok is opened)"),
         ("ttok_asleep", "TtokTtok has not been opened on the other computer yet. Ask them to open TtokTtok."),
+        ("ttok_knock_screen_only", "Knock mode only allows screen view and control. For terminal or tunnel, use trust mode (fixed password)."),
+        ("ttok_trust_alert", "Someone typed a wrong fixed password {n} time(s). Last attempt: ID {id}, address {ip}, {time}."),
+        ("ttok_trust_alert_off", "Trust mode was turned off automatically for safety. Change the fixed password before turning it on again."),
+        ("ttok_alert_ok", "OK"),
     ].iter().cloned().collect();
 }

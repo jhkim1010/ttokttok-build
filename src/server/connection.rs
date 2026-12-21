@@ -3007,6 +3007,21 @@ impl Connection<'_> {
         self.video_ack_required = lr.video_ack_required;
     }
 
+    /// TtokTtok: 암호 없이 '허락'만으로 들어오는 똑똑 연결은 화면 보기·제어만 한다.
+    /// 터미널·IP 터널은 받지 않고, 파일 전송·원격 재시작은 꺼진 채로 시작한다
+    /// (이 컴퓨터 앞 사람이 연결 관리자 창에서 직접 켤 수 있다).
+    async fn ttok_knock_gate(&mut self) -> bool {
+        if self.terminal || !self.port_forward_address.is_empty() {
+            log::warn!("TtokTtok: knock session refused terminal/tunnel, ip={}", self.ip);
+            self.send_login_error(TTOK_MSG_KNOCK_SCREEN_ONLY).await;
+            sleep(1.).await;
+            return false;
+        }
+        self.file = false;
+        self.restart = false;
+        true
+    }
+
     /// TtokTtok: 신뢰 모드 로그인이 통과한 뒤에 미뤄 둔 연결 관리자(CM)를 띄운다.
     fn ttok_start_cm_ipc_now(&mut self, _os_login_username: &str) {
         #[cfg(not(any(target_os = "android", target_os = "ios")))]
@@ -3225,6 +3240,9 @@ impl Connection<'_> {
                 return true;
             }
             if ttok_knock && !ttok_trust && !allow_logon_screen_password {
+                if !self.ttok_knock_gate().await {
+                    return false;
+                }
                 #[cfg(not(any(target_os = "android", target_os = "ios")))]
                 if should_use_terminal_os_login_scope(self.terminal, &lr.os_login.username) {
                     if let Some(keep_alive) = self.prepare_terminal_login_for_authorization().await
@@ -3249,6 +3267,9 @@ impl Connection<'_> {
                 }
                 self.try_start_cm(lr.my_id.clone(), lr.my_name.clone(), self.authorized);
             } else if lr.password.is_empty() {
+                if !self.ttok_knock_gate().await {
+                    return false;
+                }
                 #[cfg(not(any(target_os = "android", target_os = "ios")))]
                 if should_use_terminal_os_login_scope(self.terminal, &lr.os_login.username) {
                     if let Some(keep_alive) = self.prepare_terminal_login_for_authorization().await
@@ -3263,6 +3284,9 @@ impl Connection<'_> {
                     return true;
                 }
                 if !self.validate_password(allow_logon_screen_password) {
+                    if ttok_trust {
+                        ttok_trust_failed(&self.ip, &lr.my_id);
+                    }
                     self.update_failure_with_scope(failure, false, 0, FailureScope::Default);
                     self.check_update_temporary_password(false);
                     self.send_login_error(crate::client::LOGIN_MSG_PASSWORD_WRONG)
@@ -3271,6 +3295,9 @@ impl Connection<'_> {
                         self.try_start_cm(lr.my_id, lr.my_name, false);
                     }
                 } else {
+                    if ttok_trust {
+                        ttok_trust_succeeded();
+                    }
                     self.update_failure_with_scope(failure, true, 0, FailureScope::Default);
                     if ttok_defer_cm {
                         self.ttok_start_cm_ipc_now(&lr.os_login.username);
@@ -8313,6 +8340,58 @@ mod test {
 // trust-mode: "Y" 이고 고정 암호가 있으면 신뢰 모드.
 const TTOK_MSG_DOORS_CLOSED: &str = "ttok_doors_closed";
 const TTOK_MSG_ASLEEP: &str = "ttok_asleep";
+const TTOK_MSG_KNOCK_SCREEN_ONLY: &str = "ttok_knock_screen_only";
+/// 똑똑 모드는 한 번에 최대 60분까지만 열어 둘 수 있다 (+10분을 눌러도 이 이상은 안 늘어난다)
+const TTOK_KNOCK_MAX_SECS: u64 = 3600;
+/// 신뢰 모드 고정 암호가 이만큼 연달아 틀리면(어느 주소에서든) 신뢰 모드를 스스로 끈다
+const TTOK_TRUST_MAX_FAILS: u32 = 5;
+static TTOK_TRUST_FAILS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+fn ttok_now() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+/// 틀린 고정 암호를 기록한다. 옵션 ttok-trust-alert = "횟수|ID|주소|시각|off?" 를
+/// 앱 화면이 읽어 이 컴퓨터 앞 사람에게 경고를 보여 준다.
+fn ttok_trust_failed(ip: &str, peer_id: &str) {
+    use std::sync::atomic::Ordering;
+    let n = TTOK_TRUST_FAILS.fetch_add(1, Ordering::SeqCst) + 1;
+    let turned_off = n >= TTOK_TRUST_MAX_FAILS;
+    if turned_off {
+        Config::set_option("trust-mode".to_owned(), "".to_owned());
+        TTOK_TRUST_FAILS.store(0, Ordering::SeqCst);
+    }
+    let peer_id: String = peer_id
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_')
+        .take(32)
+        .collect();
+    Config::set_option(
+        "ttok-trust-alert".to_owned(),
+        format!(
+            "{}|{}|{}|{}|{}",
+            n,
+            peer_id,
+            ip,
+            ttok_now(),
+            if turned_off { "off" } else { "" }
+        ),
+    );
+    log::warn!(
+        "TtokTtok: wrong fixed password in trust mode, count={}, peer={}, ip={}, trust_off={}",
+        n,
+        peer_id,
+        ip,
+        turned_off
+    );
+}
+
+fn ttok_trust_succeeded() {
+    TTOK_TRUST_FAILS.store(0, std::sync::atomic::Ordering::SeqCst);
+}
 
 fn ttok_knock_active() -> bool {
     // 휴대폰에는 두 스위치 화면이 없다: 늘 똑똑(허락 창)으로 받는다
@@ -8320,16 +8399,16 @@ fn ttok_knock_active() -> bool {
         return true;
     }
     let until = Config::get_option("knock-until").parse::<u64>().unwrap_or(0);
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0);
-    until > now
+    let now = ttok_now();
+    // 60분(+여유 1분)보다 먼 시각은 잘못된 값으로 보고 받지 않는다
+    until > now && until <= now + TTOK_KNOCK_MAX_SECS + 60
 }
 
 fn ttok_trust_active() -> bool {
+    // 휴대폰에는 신뢰 모드 스위치가 없다: 고정 암호로 묻지 않고 들어오는 길은 막고,
+    // 늘 화면의 허락 창으로만 받는다
     if cfg!(any(target_os = "android", target_os = "ios")) {
-        return Config::has_permanent_password();
+        return false;
     }
     Config::get_option("trust-mode") == "Y" && Config::has_permanent_password()
 }

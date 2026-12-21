@@ -861,5 +861,9 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("knock_turn_on_10", "Activar Toc toc 10 min"),
         ("ttok_autostart", "Iniciar automáticamente al encender el equipo (si se desactiva, nadie puede entrar hasta abrir TtokTtok)"),
         ("ttok_asleep", "TtokTtok todavía no se abrió en el otro equipo. Pídale que abra TtokTtok."),
+        ("ttok_knock_screen_only", "El modo Toc toc solo permite ver y controlar la pantalla. Para terminal o túnel, use el modo de confianza (contraseña fija)."),
+        ("ttok_trust_alert", "Alguien escribió una contraseña fija incorrecta {n} vez/veces. Último intento: ID {id}, dirección {ip}, {time}."),
+        ("ttok_trust_alert_off", "Por seguridad, el modo de confianza se apagó solo. Cambie la contraseña fija antes de volver a activarlo."),
+        ("ttok_alert_ok", "Entendido"),
     ].iter().cloned().collect();
 }

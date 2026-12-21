@@ -186,6 +186,9 @@ fn start_auto_update_check_(rx_msg: Receiver<UpdateMsg>) {
     }
 }
 
+/// TtokTtok: 원본 RustDesk 업데이터는 쓰지 않는다 (받아 오는 파일이 TtokTtok 이 아니다)
+const TTOK_NO_UPDATER: bool = true;
+
 fn check_update(manually: bool) -> ResultType<()> {
     // On macOS, auto-update is handled by check_update_as_root() in the service process.
     // The shared check_update() path is only used for manual update checks from the GUI.
@@ -198,6 +201,11 @@ fn check_update(manually: bool) -> ResultType<()> {
     #[cfg(not(target_os = "windows"))]
     let update_msi = false;
     if !(manually || config::Config::get_bool_option(keys::OPTION_ALLOW_AUTO_UPDATE)) {
+        return Ok(());
+    }
+    // TtokTtok: 업데이트 파일은 원본 RustDesk 의 것이라 설치하면 TtokTtok 이 바뀌어 버린다.
+    // 새 버전은 TtokTtok 설치 파일로만 배포한다.
+    if TTOK_NO_UPDATER {
         return Ok(());
     }
     do_check_software_update()?;
@@ -514,6 +522,9 @@ pub fn start_auto_update_macos() {
 #[cfg(target_os = "macos")]
 pub fn check_update_as_root() -> ResultType<bool> {
     let _update_lock = acquire_mac_update_lock()?;
+    if TTOK_NO_UPDATER {
+        return Ok(false);
+    }
     // Allow-auto-update setting
     if !config::Config::get_bool_option(keys::OPTION_ALLOW_AUTO_UPDATE) {
         log::info!("[root-update] Auto update is disabled, skipping.");

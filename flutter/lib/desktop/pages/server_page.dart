@@ -491,23 +491,27 @@ class _CmHeaderState extends State<_CmHeader>
               mainAxisAlignment: MainAxisAlignment.start,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // TtokTtok: 이름은 상대가 마음대로 정할 수 있다. 믿을 수 있는 ID 를 크게 보인다.
+                FittedBox(
+                  child: Text(
+                    "ID ${client.peerId}",
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 20,
+                    ),
+                  ),
+                ),
                 FittedBox(
                     child: Text(
                   client.name,
                   style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 20,
+                    color: Colors.white70,
+                    fontSize: 13,
                     overflow: TextOverflow.ellipsis,
                   ),
                   maxLines: 1,
                 )),
-                FittedBox(
-                  child: Text(
-                    "(${client.peerId})",
-                    style: TextStyle(color: Colors.white, fontSize: 14),
-                  ),
-                ),
                 if (client.type_() == ClientType.terminal)
                   FittedBox(
                     child: Text(

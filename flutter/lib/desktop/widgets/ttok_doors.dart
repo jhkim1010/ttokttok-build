@@ -13,6 +13,10 @@ import 'package:flutter_hbb/models/platform_model.dart';
 const String kOptionKnockUntil = 'knock-until';
 const String kOptionTrustMode = 'trust-mode';
 const int kKnockStepSeconds = 600;
+// 똑똑 모드는 한 번에 최대 60분 (서버도 이보다 먼 시각은 받지 않는다)
+const int kKnockMaxSeconds = 3600;
+// 신뢰 모드 고정 암호가 틀렸을 때 서버가 남기는 기록: "횟수|ID|주소|시각|off?"
+const String kOptionTrustAlert = 'ttok-trust-alert';
 
 const Color _knockColor = Color(0xFFC2410C);
 const Color _knockSoft = Color(0xFFFFF4EC);
@@ -32,7 +36,9 @@ int knockSecondsLeft() {
 bool trustModeOn() => bind.mainGetOptionSync(key: kOptionTrustMode) == 'Y';
 
 Future<void> knockAddTenMinutes() async {
-  final until = _nowSecs() + knockSecondsLeft() + kKnockStepSeconds;
+  var left = knockSecondsLeft() + kKnockStepSeconds;
+  if (left > kKnockMaxSeconds) left = kKnockMaxSeconds;
+  final until = _nowSecs() + left;
   await bind.mainSetOption(key: kOptionKnockUntil, value: until.toString());
 }
 
@@ -54,6 +60,7 @@ class _TtokDoorsCardState extends State<TtokDoorsCard> {
   int _left = 0;
   bool _trust = false;
   bool _hasPassword = false;
+  String _trustAlert = '';
 
   @override
   void initState() {
@@ -80,6 +87,7 @@ class _TtokDoorsCardState extends State<TtokDoorsCard> {
       _left = knockSecondsLeft();
       _trust = trustModeOn();
       _hasPassword = hasPw;
+      _trustAlert = bind.mainGetOptionSync(key: kOptionTrustAlert);
     });
   }
 
@@ -94,6 +102,65 @@ class _TtokDoorsCardState extends State<TtokDoorsCard> {
     }
     await bind.mainSetOption(key: kOptionTrustMode, value: on ? 'Y' : '');
     _refresh();
+  }
+
+  Widget _trustAlertBox() {
+    final f = _trustAlert.split('|');
+    String at(int i) => i < f.length ? f[i] : '';
+    final ts = int.tryParse(at(3)) ?? 0;
+    final time = ts > 0
+        ? DateTime.fromMillisecondsSinceEpoch(ts * 1000)
+            .toLocal()
+            .toString()
+            .substring(0, 16)
+        : '';
+    var msg = translate('ttok_trust_alert')
+        .replaceAll('{n}', at(0))
+        .replaceAll('{id}', at(1).isEmpty ? '?' : at(1))
+        .replaceAll('{ip}', at(2))
+        .replaceAll('{time}', time);
+    if (at(4) == 'off') msg += '\n${translate('ttok_trust_alert_off')}';
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(10, 8, 6, 6),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFDECEC),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFFB42318), width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Icon(Icons.warning_amber_rounded,
+                color: Color(0xFFB42318), size: 18),
+            const SizedBox(width: 6),
+            Expanded(
+                child: Text(msg,
+                    style: const TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFF7A1A12),
+                        fontWeight: FontWeight.w600))),
+          ]),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: const Color(0xFFB42318),
+                minimumSize: const Size(0, 28),
+              ),
+              onPressed: () async {
+                await bind.mainSetOption(key: kOptionTrustAlert, value: '');
+                _refresh();
+              },
+              child: Text(translate('ttok_alert_ok'),
+                  style: const TextStyle(fontSize: 12)),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -174,6 +241,7 @@ class _TtokDoorsCardState extends State<TtokDoorsCard> {
                             fontWeight: FontWeight.bold))),
               ]),
             ),
+          if (_trustAlert.isNotEmpty) _trustAlertBox(),
           door(
             title: translate('Knock mode'),
             desc: knockOn

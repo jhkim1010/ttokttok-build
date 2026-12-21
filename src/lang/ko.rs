@@ -861,5 +861,9 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("knock_turn_on_10", "똑똑 모드 10분 켜기"),
         ("ttok_autostart", "컴퓨터가 켜질 때 자동으로 시작 (끄면 TtokTtok을 열 때까지 아무도 들어올 수 없어요)"),
         ("ttok_asleep", "상대 컴퓨터에서 TtokTtok이 아직 열리지 않았어요. TtokTtok을 열어 달라고 부탁하세요."),
+        ("ttok_knock_screen_only", "똑똑 모드로는 화면 보기·제어만 할 수 있어요. 터미널이나 터널은 신뢰 모드(고정 암호)로 들어오세요."),
+        ("ttok_trust_alert", "누군가 고정 암호를 {n}번 틀렸어요. 마지막 시도: ID {id}, 주소 {ip}, {time}."),
+        ("ttok_trust_alert_off", "안전을 위해 신뢰 모드를 자동으로 껐어요. 다시 켜기 전에 고정 암호를 바꾸세요."),
+        ("ttok_alert_ok", "확인"),
     ].iter().cloned().collect();
 }
