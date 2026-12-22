@@ -327,5 +327,13 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("ttok_trust_alert", "Someone typed a wrong fixed password {n} time(s). Last attempt: ID {id}, address {ip}, {time}."),
         ("ttok_trust_alert_off", "Trust mode was turned off automatically for safety. Change the fixed password before turning it on again."),
         ("ttok_alert_ok", "OK"),
+        ("ttok_sub_lifetime", "Subscription: no expiry"),
+        ("ttok_sub_active", "Subscription: until {date}"),
+        ("ttok_sub_expiring", "Your subscription ends in {n} days. After that nobody can connect to this computer."),
+        ("ttok_sub_trial", "{n} days of free trial left. Subscribe to keep using it (USD 10 per year)."),
+        ("ttok_sub_expired", "The subscription has ended: nobody can connect to this computer right now."),
+        ("ttok_sub_pay", "Subscribe (USD 10 per year)"),
+        ("ttok_sub_renew", "Renew for 1 year"),
+        ("ttok_sub_refresh", "Refresh after paying"),
     ].iter().cloned().collect();
 }

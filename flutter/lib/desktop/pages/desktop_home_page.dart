@@ -25,6 +25,7 @@ import 'package:window_manager/window_manager.dart';
 import 'package:window_size/window_size.dart' as window_size;
 import '../widgets/button.dart';
 import '../widgets/ttok_doors.dart';
+import '../widgets/ttok_subscription.dart';
 
 class DesktopHomePage extends StatefulWidget {
   const DesktopHomePage({Key? key}) : super(key: key);
@@ -92,6 +93,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       ),
       buildTip(context),
       if (!isOutgoingOnly) buildIDBoard(context),
+      if (!isOutgoingOnly) const TtokSubscriptionCard(), // TtokTtok: 구독 상태·결제
       if (!isOutgoingOnly) const TtokDoorsCard(), // TtokTtok: 똑똑·신뢰 두 문
       FutureBuilder<Widget>(
         future: Future.value(

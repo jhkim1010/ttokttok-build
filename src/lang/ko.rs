@@ -865,5 +865,13 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("ttok_trust_alert", "누군가 고정 암호를 {n}번 틀렸어요. 마지막 시도: ID {id}, 주소 {ip}, {time}."),
         ("ttok_trust_alert_off", "안전을 위해 신뢰 모드를 자동으로 껐어요. 다시 켜기 전에 고정 암호를 바꾸세요."),
         ("ttok_alert_ok", "확인"),
+        ("ttok_sub_lifetime", "구독: 기한 없음"),
+        ("ttok_sub_active", "구독: {date}까지"),
+        ("ttok_sub_expiring", "구독이 {n}일 뒤 끝나요. 끝나면 다른 기기에서 이 컴퓨터에 들어올 수 없어요."),
+        ("ttok_sub_trial", "무료 체험 {n}일 남았어요. 계속 쓰려면 구독하세요 (1년 USD 10)."),
+        ("ttok_sub_expired", "구독이 끝나서 지금은 다른 기기에서 이 컴퓨터에 들어올 수 없어요."),
+        ("ttok_sub_pay", "구독하기 (1년 USD 10)"),
+        ("ttok_sub_renew", "1년 연장하기"),
+        ("ttok_sub_refresh", "결제 후 새로고침"),
     ].iter().cloned().collect();
 }
